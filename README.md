@@ -1,45 +1,47 @@
 # Better Reasoning Slider — OpenCode Desktop
 
-为 **OpenCode Desktop 2.3.0** 重新实现的 Codex 风格推理等级滑条。
-参考 [Bai-2008/dsh-better-panel](https://github.com/Bai-2008/dsh-better-panel) 的交互理念，独立编写 OpenCode 原生实现；不加载 DSH 代码，不修改宿主文件，不注入 DOM（只调整自己那颗胶囊的位置）。
+A Codex-inspired reasoning-level slider reimplemented for **OpenCode Desktop 2.3.0**. It follows the interaction ideas of [Bai-2008/dsh-better-panel](https://github.com/Bai-2008/dsh-better-panel) with an independent, native OpenCode implementation: no DSH code, no host file modifications, and no DOM injection (it only repositions its own pill).
 
-## 使用
+## Usage
 
-打开一个已有会话，**输入框底栏里原本「provider/model」的位置现在就是「模型名 · 推理档位」胶囊**（原生模型芯片与变体芯片已隐藏，胶囊接管这一格）。
+Open an existing session. **The "provider/model" slot in the composer footer is now a "model · reasoning level" pill** (the native model chip and variant chip are hidden; the pill takes over that seat).
 
-- 连续拖动蓝紫滑条，松手或停顿 260ms 后写回当前档位。
-- 点击档位标签，或聚焦滑条后用方向键 / Home / End 调整。
-- 点击模型卡片：服务商 → 模型列表，支持搜索。切模型不关闭面板，默认选择中间档（偶数档取偏高一档）。
-- 「恢复默认」交还模型默认行为，**不等于最低档或关闭思考**。
-- 点击面板外关闭；Escape 先退出服务商 / 模型选择，再交给宿主关闭浮层。
-- 也可在命令面板搜索「推理等级」，或使用 `/reasoning` 打开对话框。
+- Drag the blue-violet slider continuously; the level is written back on release or after a 260 ms pause.
+- Click a level label, or focus the slider and use the arrow keys / Home / End.
+- Click the model card to browse providers → models, with search. Switching models does not close the panel and selects the middle level by default (for even counts, the higher of the two).
+- "Reset to default" hands control back to the model's default behavior — this is **not** the same as the lowest level or turning thinking off.
+- Click outside to dismiss; Escape first leaves the provider/model browser, then returns to the host to close the overlay.
+- You can also find it in the command palette as "Reasoning Level" / 「推理等级」, or run `/reasoning`.
 
-## OpenCode 适配
+## Language
 
-- 原生 `ComposerPill.menu` 扩展；宿主管理浮层定位、焦点和关闭。
-- **接管原生模型切换**：胶囊在位的会话里，样式表让原生「provider/model」按钮（`data-action="composer-model"`，对话框/抽屉两种形态都覆盖）保位不可见，并隐藏紧跟其后的变体芯片（原生推理档）；`gui.tsx` 每帧量取这一格的坐标，把胶囊绝对定位过去——底栏布局不跳，胶囊就长在输入框里。接管规则用 `:has()` 锚定本插件胶囊自身，草稿/主页/子代理会话没有胶囊则不生效；宿主改版导致钩子失配时最坏结果是胶囊退回输入框上方、原生控件照常显示（fail-open）。
-- 档位来自当前会话服务器的 `data.location.model`，按宿主顺序展示，不假设固定四档。
-- 通过 `composer.setModel()` / `setVariant()` 切换，原生菜单同步，设置由宿主管理。
-- 拖动期间换会话、换模型或通过原生菜单改档，会取消旧的延迟写入。
-- 无 variants 不显示假滑条；单档不能拖动；错误可见且可重试。
-- 使用宿主主题令牌，支持系统 reduced-motion。
-- **仅 Desktop GUI，没有 server / TUI 入口，不修改 `cli.json`。**
-- 无运行时 npm 依赖，不读取凭据，不改写提示词，不发起模型请求。
+The plugin ships **both English and Chinese copy** and follows the host's interface language signal (`ctx.locale.locale()`): the panel, pill, command and error messages switch together, including when the language changes while the app is running. `zh`, `zh-CN`, `zh-TW` and other `zh-*` tags select Chinese; everything else uses English. The pill's accessible name is localized too, and both forms are recognized by the native-model takeover. "Default" and the level names use the same locale.
 
-当前 GUI API 不提供替换原生模型选择器的插槽（OpenCode 没有像 DSH `conversation.input.model` 那样的 single 槽）。于是接管分两步：样式表让原生模型芯片保位不可见、隐藏紧随其后的变体芯片；运行时逐帧量取它的位置，把自家胶囊绝对定位到这一格——底栏布局不动，视觉上就是「胶囊在输入框里」。宿主改版导致钩子失配时 fail-open：胶囊退回输入框上方，原生芯片照常显示。键盘命令 / 命令面板里的原生模型选择仍然可用，作为兜底入口。
-主页、尚未创建会话的草稿以及子代理会话没有可用 Composer API，不显示胶囊，原生按钮在这些场景保持原样。档位影响后续请求，不改变正在运行的生成。
-自定义 variants 也可能表示速度等模式：插件保留原始 ID 与宿主顺序，不擅自解释为推理 token 数。
+## OpenCode integration
 
-## 本机安装位置
+- Uses the native `ComposerPill.menu` extension; the host owns anchoring, focus and dismissal.
+- **Takes over native model switching**: in sessions where the pill is present, the stylesheet makes the native "provider/model" button (`data-action="composer-model"`, both dialog and drawer forms) keep its box but stay invisible, and hides the following variant chip (the native reasoning level). `gui.tsx` measures that seat every frame and absolutely positions the pill over it — the footer layout never shifts. The takeover is anchored by `:has()` on this plugin's own pill (see `PILL_TITLE` in `core.ts`); draft/home/subagent sessions without a pill are unaffected. If a host update breaks the selector, the worst case is fail-open: the pill falls back above the composer and native controls reappear.
+- Levels come from the current session server's `data.location.model`, shown in host order — no fixed four-level assumption.
+- Switching uses `composer.setModel()` / `setVariant()`; the native menu stays in sync and settings are managed by the host.
+- Changing session, model or level through the native menu during a drag cancels the pending delayed write.
+- No variants → no fake slider; a single level cannot be dragged; errors are visible and retryable.
+- Uses host theme tokens and respects system reduced-motion.
+- **Desktop GUI only — no server/TUI entry point, no `cli.json` changes.**
+- No runtime npm dependencies, no credential access, no prompt rewriting, no model requests.
 
-- 源码：`~/Documents/Github-Projects/opencode-reasoning-slider/`
-- Desktop 运行包：`~/.local/share/opencode/custom-plugins/better-reasoning-slider/`
-- 注册配置：`~/.config/opencode/opencode.json` 的 `plugins` 数组。
+The current GUI API offers no slot for replacing the native model selector (OpenCode has no `conversation.input.model` single slot like DSH). The takeover therefore has two steps: the stylesheet keeps the native chip's box invisible and hides the adjacent variant chip; at runtime its position is measured each frame and our pill is absolutely positioned into that seat. If the selector breaks, the pill falls back above the composer and the native chip shows again (fail-open). Keyboard commands and the command palette still offer the native model picker as a fallback. Home, drafts without a session and subagent sessions have no usable Composer API, so no pill is shown and native buttons stay as they are. Levels affect subsequent requests only, never a generation already running.
 
-安装包仅含清单和预构建 GUI bundle，与开发目录分开，避免开发依赖、预览和测试产生的变动触发宿主重载。
-安装前已备份全局配置，名称以 `opencode.json.bak-before-reasoning-slider-` 开头；其余配置保持不变。
+Custom variants may encode speed or other modes: the plugin preserves the original IDs and host order rather than interpreting them as reasoning-token budgets.
 
-## 开发与更新
+## Local install locations
+
+- Source: `~/Documents/Github-Projects/opencode-reasoning-slider/`
+- Desktop runtime package: `~/.local/share/opencode/custom-plugins/better-reasoning-slider/`
+- Registration: the `plugins` array in `~/.config/opencode/opencode.json`.
+
+The installed package contains only the manifest and the prebuilt GUI bundle, kept separate from the development tree so dev dependencies, preview and test churn cannot trigger host reloads. The global config is backed up before installation, with names starting `opencode.json.bak-before-reasoning-slider-`; everything else is left untouched.
+
+## Development and updates
 
 ```sh
 npm ci --ignore-scripts
@@ -48,7 +50,7 @@ npm run typecheck
 npm run install:desktop
 ```
 
-`install:desktop` 构建并更新运行包，不改全局配置。首次安装须在全局配置中添加运行包绝对路径：
+`install:desktop` builds and refreshes the runtime package without touching global config. On first installation, add the package's absolute path to the global config:
 
 ```json
 {
@@ -56,25 +58,24 @@ npm run install:desktop
 }
 ```
 
-保留已有数组条目。OpenCode 会热加载；如界面未刷新可使用 `/reload`，不必改 CLI 配置。
+Keep any existing array entries. OpenCode hot-reloads; if the UI does not refresh, use `/reload` — no CLI config change is needed.
 
-## 验证
+## Verification
 
-- `npm test`：19 项核心测试，覆盖 0/1/2/4/6/8/15 档、去抖、取消、外部改档、写入失败，以及接管样式与胶囊 `aria-label` 的一致性。
-- `npm run typecheck`：针对 `@opencode/plugin@2.2.7` SDK 校验。
-- `npm run build`：使用官方 GUI Vite preset，单个 CommonJS bundle，Solid / SDK 由宿主提供。
-- `npm run preview`：启动同一生产面板的测试宿主（不是另一份 UI）。
-- 预览运行时执行 `npm run test:ui`：Chrome 无头交互测试，含深浅主题截图、窄屏和 reduced-motion。
-  默认使用 macOS Google Chrome，可用 `CHROME_PATH` 指定其他可执行文件。
-- 安装后 API 确认 `features: { gui: true }`、`state.status: active`，并校验宿主提供的 bundle 与构建产物逐字节一致。
+- `npm test`: 21 core tests covering 0/1/2/4/6/8/15 variants, debouncing, cancellation, external level changes, failed writes, bilingual copy/labels, and consistency between the takeover stylesheet and both localized pill `aria-label`s.
+- `npm run typecheck`: validates against the `@opencode/plugin@2.2.7` SDK.
+- `npm run build`: official GUI Vite preset, a single CommonJS bundle with Solid / SDK provided by the host.
+- `npm run preview`: test host for the same production panel (not a separate UI).
+- `npm run test:ui`: headless Chrome interaction tests against the preview, including dark/light/Chinese screenshots, narrow viewport, reduced motion and live language switching. Uses macOS Google Chrome by default; set `CHROME_PATH` for another executable. The preview has a language toggle so both copies can be checked without changing the app setting.
+- After installation, confirm `features: { gui: true }`, `state.status: active`, and that the host bundle is byte-identical to the build output.
 
-界面自动化使用模拟 Composer 适配器，不会发送付费模型请求；不等同于逐个服务商的远程推理效果验证。
-`npm audit --omit=dev`：0 漏洞；开发 SDK 的间接依赖仍有 moderate 级审计提示，它们不进入运行包。
+UI automation uses a mock Composer adapter and sends no paid model requests; it is not a per-provider remote reasoning-effect check.
+`npm audit --omit=dev`: 0 vulnerabilities; transitive dev-SDK dependencies still report moderate audit notices and do not enter the runtime package.
 
-## 卸载
+## Uninstall
 
-从全局 `opencode.json` 的 `plugins` 中仅删除此插件的路径即可，保留其他条目。无需修改 CLI 设置。
+Remove only this plugin's path from the `plugins` array in the global `opencode.json`, keeping the other entries. No CLI settings change is needed.
 
-## 致谢
+## Credits
 
-视觉与交互灵感：Codex、[dsh-better-panel](https://github.com/Bai-2008/dsh-better-panel) 及其上游 [dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider)。代码为面向 OpenCode V2 SDK 的独立实现。
+Visual and interaction inspiration: Codex, [dsh-better-panel](https://github.com/Bai-2008/dsh-better-panel) and its upstream [dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider). The code is an independent implementation for the OpenCode V2 SDK.

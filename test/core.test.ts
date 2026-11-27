@@ -18,11 +18,32 @@ for (const count of [0, 1, 2, 4, 6, 8, 15]) {
   })
 }
 test("default is distinct from off and unfamiliar IDs survive", () => {
-  assert.equal(levelLabel(), "默认")
-  assert.equal(levelLabel("none"), "关闭")
+  assert.equal(levelLabel(), "Default")
+  assert.equal(levelLabel("none"), "Off")
   assert.equal(levelLabel("custom-budget"), "custom-budget")
   assert.notEqual(levelColor(0), levelColor(1))
   assert.equal(levelColor(-1), levelColor(0))
+})
+test("level labels follow the interface locale, including region subtags", async () => {
+  const { pillTitle, isChineseLocale } = await import("../src/core.ts")
+  assert.equal(levelLabel(undefined, "zh-CN"), "默认")
+  assert.equal(levelLabel("none", "zh"), "关闭")
+  assert.equal(levelLabel("xhigh", "zh-TW"), "超高")
+  assert.equal(levelLabel("custom-budget", "zh-CN"), "custom-budget")
+  assert.equal(isChineseLocale("zh-Hans"), true)
+  assert.equal(isChineseLocale("en-US"), false)
+  assert.equal(pillTitle("zh-CN"), "模型与推理等级")
+  assert.equal(pillTitle("en-US"), "Model & Reasoning Level")
+})
+test("both languages cover every key and follow the interface locale", async () => {
+  const { en, zh, catalog, translate } = await import("../src/i18n.ts")
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())
+  assert.ok(catalog.en && catalog.zh && catalog["zh-CN"] && catalog["zh-TW"])
+  assert.equal(translate("en-US", "brs.heading"), "Reasoning Control")
+  assert.equal(translate("zh-CN", "brs.heading"), "推理控制")
+  assert.equal(translate("en", "brs.models.count", { count: 3 }), "3 models")
+  assert.equal(translate("zh-TW", "brs.models.count", { count: 3 }), "3 个模型")
+  assert.equal(translate("en", "missing.key"), "missing.key")
 })
 test("model identity cannot collide on separators", () => {
   assert.notEqual(modelKey({ providerID: "a/b", modelID: "c" }), modelKey({ providerID: "a", modelID: "b/c" }))
@@ -99,12 +120,14 @@ test("rejected host writes return false without retry loops", () => {
 test("takeover stylesheet matches the pill's accessible name", async () => {
   const { readFile } = await import("node:fs/promises")
   const css = await readFile(new URL("../src/panel.css", import.meta.url), "utf8")
-  const { PILL_TITLE } = await import("../src/core.ts")
+  const { PILL_TITLES } = await import("../src/core.ts")
   // The hide rule must stay scoped to docks where our own pill is present,
-  // and must keep targeting the host's stable data-action hook.
-  assert.ok(css.includes(`[data-composer-pill][aria-label="${PILL_TITLE}"]`))
+  // in either interface language, and target the host's stable data-action hook.
+  for (const title of PILL_TITLES) assert.ok(css.includes(`[data-composer-pill][aria-label="${title}"]`))
   assert.ok(css.includes(`[data-action="composer-model"]`))
   assert.ok(css.includes(`[data-component="session-composer-dock"]:has(`))
+  const { PILL_SELECTOR } = await import("../src/dock.ts")
+  for (const title of PILL_TITLES) assert.ok(PILL_SELECTOR.includes(`[aria-label="${title}"]`))
 })
 test("dock math replaces the native chip's seat and centres the pill there", async () => {
   const { seatBox } = await import("../src/dock.ts")

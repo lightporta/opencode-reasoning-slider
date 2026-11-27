@@ -2,8 +2,9 @@ body { margin: 0; }
 .preview { --background-base: #191b22; --text-base: #ececf3; --text-weak: #979ba9; --border-weak-base: #343743; min-height: 100vh; background: #111318; color: var(--text-base); padding: 24px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; box-sizing: border-box; }
 .preview.light { --background-base: #ffffff; --text-base: #202330; --text-weak: #727786; --border-weak-base: #e3e5ed; background: #f4f5f9; }
 .preview-shell { max-width: 920px; margin: auto; }
-.preview-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.preview-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; }
 .preview-top small { font-size: 11px; color: var(--text-weak); margin-left: 10px; font-weight: 400; }
+.preview-top-actions { display: flex; gap: 7px; }
 .preview button:not(.brs-panel button) { color: var(--text-base); border: 1px solid var(--border-weak-base); background: transparent; border-radius: 7px; padding: 7px 11px; cursor: pointer; }
 .preview-copy { text-align: center; padding: 42px 0 24px; }
 .preview-copy > span { font: 9px monospace; letter-spacing: 2px; color: #968aca; }

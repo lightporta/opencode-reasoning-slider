@@ -1,4 +1,4 @@
-import { PILL_TITLE } from "./core.ts"
+import { PILL_TITLE, PILL_TITLE_ZH } from "./core.ts"
 
 /**
  * The host's composer anatomy, as stable hooks (verified against OpenCode Desktop 2.3.0):
@@ -7,7 +7,7 @@ import { PILL_TITLE } from "./core.ts"
  * - The native model chip is `[data-action="composer-model"]` inside the composer footer.
  * - The native variant chip is its next sibling (rendered only when the model has variants).
  */
-export const PILL_SELECTOR = `[data-composer-pill][aria-label="${PILL_TITLE}"]`
+export const PILL_SELECTOR = `[data-composer-pill][aria-label="${PILL_TITLE}"], [data-composer-pill][aria-label="${PILL_TITLE_ZH}"]`
 export const DOCK_SELECTOR = '[data-component="session-composer-dock"]'
 export const LANE_SELECTOR = '[data-component="session-composer-lane"]'
 export const CONTROLS_SELECTOR = '[data-slot="composer-controls"]'

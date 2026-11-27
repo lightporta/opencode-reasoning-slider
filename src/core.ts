@@ -1,9 +1,14 @@
 /**
- * The pill's accessible name. panel.css scopes the native-model-button takeover
- * to composer docks containing `[data-composer-pill][aria-label="<this>"]`;
- * change both together (test/core.test.ts guards the pair).
+ * The pill's accessible name, one per supported interface language. panel.css and
+ * dock.ts scope the native-model-button takeover to docks containing a pill with
+ * either name; change all three together (test/core.test.ts guards the pair).
  */
-export const PILL_TITLE = "模型与推理等级"
+export const PILL_TITLE = "Model & Reasoning Level"
+export const PILL_TITLE_ZH = "模型与推理等级"
+export const PILL_TITLES = [PILL_TITLE, PILL_TITLE_ZH] as const
+
+export const isChineseLocale = (locale: string) => /^zh\b/i.test(locale)
+export const pillTitle = (locale: string) => isChineseLocale(locale) ? PILL_TITLE_ZH : PILL_TITLE
 
 export interface CatalogModel {
   providerID: string
@@ -20,12 +25,20 @@ export interface Selection {
   variant?: string
 }
 
-const labels: Record<string, string> = {
+const enLabels: Record<string, string> = {
+  none: "Off", off: "Off", minimal: "Minimal", low: "Low", medium: "Medium",
+  high: "High", xhigh: "Extra High", max: "Max", auto: "Auto",
+}
+const zhLabels: Record<string, string> = {
   none: "关闭", off: "关闭", minimal: "极低", low: "低", medium: "中",
   high: "高", xhigh: "超高", max: "最高", auto: "自动",
 }
 
-export const levelLabel = (id?: string) => id === undefined ? "默认" : labels[id.toLowerCase()] ?? id
+export const levelLabel = (id?: string, locale = "en") => {
+  if (id === undefined) return isChineseLocale(locale) ? "默认" : "Default"
+  const key = id.toLowerCase()
+  return (isChineseLocale(locale) ? zhLabels[key] : enLabels[key]) ?? id
+}
 
 // Preserve the host's order: provider-defined variants are not always reasoning budgets.
 export function variantIDs(model?: CatalogModel): string[] {

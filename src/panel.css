@@ -1,30 +1,32 @@
-.brs-panel { --brs-bg: var(--background-base, #f8f9fc); --brs-text: var(--text-base, #1e2532); --brs-muted: var(--text-weak, #697080); --brs-line: var(--border-weak-base, #dce0e9); width: 346px; max-width: min(100%, calc(100vw - 40px)); color: var(--brs-text); font: 13px/1.45 -apple-system, "Segoe UI", sans-serif; text-align: left; }
+.brs-panel { --brs-bg: var(--background-base, #f8f9fc); --brs-text: var(--text-base, #1e2532); --brs-muted: var(--text-weak, #697080); --brs-line: var(--border-weak-base, #dce0e9); width: 346px; max-width: min(100%, calc(100vw - 40px)); color: var(--brs-text); font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1px; text-align: left; }
 .brs-panel * { box-sizing: border-box; }
 .brs-panel button { font: inherit; color: inherit; cursor: pointer; border: 0; background: transparent; }
 .brs-panel button:disabled { opacity: .45; cursor: default; }
 .brs-panel button:focus-visible, .brs-panel input:focus-visible { outline: 2px solid #728bfa; outline-offset: 3px; }
-.brs-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-weight: 600; }
-.brs-mark { color: #8273ed; font-size: 20px; }
+.brs-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; font-weight: 500; }
+.brs-mark { color: #8273ed; font-size: 18px; font-weight: 400; }
 .brs-kicker { margin-left: auto; color: var(--brs-muted); font: 9px ui-monospace, monospace; letter-spacing: 1.7px; }
-.brs-model { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px!important; border: 1px solid var(--brs-line)!important; border-radius: 12px; background: color-mix(in srgb, var(--brs-text) 3%, transparent)!important; text-align: left; }
+.brs-model { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px!important; border: 1px solid var(--brs-line)!important; border-radius: 16px; background: color-mix(in srgb, var(--brs-text) 3%, transparent)!important; text-align: left; }
 .brs-model:hover { border-color: #8a82bf!important; }
 .brs-model-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
-.brs-model strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.brs-model strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
 .brs-model small, .brs-note { color: var(--brs-muted); font-size: 11px; }
-.brs-chevron { font-size: 21px; color: var(--brs-muted); }
-.brs-effort { margin-top: 20px; }
-.brs-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.brs-value { color: color-mix(in srgb, var(--brs-color) 80%, var(--brs-text)); font-size: 13px; }
+.brs-chevron { font-size: 19px; font-weight: 400; color: var(--brs-muted); }
+.brs-effort { margin-top: 18px; }
+.brs-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+.brs-value { color: color-mix(in srgb, var(--brs-color, #4d93f8) 80%, var(--brs-text)); font-size: 12px; font-weight: 500; }
 .brs-slider { height: 30px; position: relative; }
 .brs-rail { position: absolute; inset: 3px 0; border-radius: 100px; background: color-mix(in srgb, var(--brs-text) 9%, var(--brs-bg)); overflow: hidden; }
-.brs-fill { position: absolute; inset: 0 auto 0 0; width: max(24px, var(--brs-position)); background: linear-gradient(90deg, #4591f5, var(--brs-color)); border-radius: inherit; box-shadow: 0 0 20px color-mix(in srgb, var(--brs-color) 35%, transparent); }
+/* The fill and sparkle layer are composited transforms driven by a rAF loop in panel.tsx:
+   no layout or repaint per input event, so the drag tracks at display refresh rate. */
+.brs-fill { position: absolute; inset: 0 auto 0 0; width: 100%; transform-origin: left center; transform: scaleX(max(.07, var(--brs-scale, 0))); will-change: transform; background: linear-gradient(90deg, #4591f5, var(--brs-color, #4d93f8)); border-radius: inherit; box-shadow: 0 0 20px color-mix(in srgb, var(--brs-color, #4d93f8) 35%, transparent); }
 .brs-slider input { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 30px; margin: 0; background: transparent; cursor: ew-resize; z-index: 2; border-radius: 100px; touch-action: pan-y; }
 .brs-slider input::-webkit-slider-runnable-track { height: 24px; background: transparent; }
 .brs-slider input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 100%; background: #fafbff; box-shadow: 0 1px 5px #172b6b55, inset 0 0 0 1px #e5e8f0; }
 .brs-slider input::-moz-range-thumb { width: 18px; height: 18px; border: 3px solid white; border-radius: 100%; background: #fafbff; box-shadow: 0 1px 5px #172b6b55; }
 .brs-is-default .brs-fill { background: color-mix(in srgb, var(--brs-text) 20%, transparent); box-shadow: none; }
 .brs-is-default .brs-stars { visibility: hidden; }
-.brs-stars { position: absolute; inset: 0 auto 0 0; width: var(--brs-position); overflow: hidden; opacity: var(--brs-energy); }
+.brs-stars { position: absolute; inset: 0 auto 0 0; width: 100%; transform-origin: left center; transform: scaleX(var(--brs-scale, 0)); will-change: transform, opacity; overflow: hidden; opacity: var(--brs-energy, 0); }
 .brs-stars i { position: absolute; width: 2px; height: 2px; background: #fff; top: 6px; left: 20%; border-radius: 100%; box-shadow: 0 0 4px white; animation: brs-drift 3.2s linear infinite; }
 .brs-stars i:nth-child(2) { top: 16px; left: 40%; animation-delay: -1.2s; }
 .brs-stars i:nth-child(3) { top: 10px; left: 60%; animation-delay: -.4s; }
@@ -33,37 +35,39 @@
 .brs-stars i:nth-child(6) { top: 13px; left: 30%; animation-delay: -1.8s; }
 @keyframes brs-drift { from { transform: translateX(-40px); opacity: 0; } 30%,70% { opacity: .9; } to { transform: translateX(60px); opacity: 0; } }
 .brs-levels { display: flex; justify-content: space-between; gap: 2px; margin-top: 7px; }
-.brs-levels button { font-size: 10px; color: var(--brs-muted); padding: 4px 2px; overflow-wrap: anywhere; max-width: 80px; }
-.brs-levels .brs-active { color: var(--brs-text); font-weight: 700; }
-.brs-footnote { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin-top: 12px; font-size: 10px; color: var(--brs-muted); }
+.brs-levels button { font-size: 10px; font-weight: 400; color: var(--brs-muted); padding: 4px 2px; overflow-wrap: anywhere; max-width: 80px; }
+.brs-levels .brs-active { color: var(--brs-text); font-weight: 600; }
+.brs-footnote { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin-top: 11px; font-size: 10px; color: var(--brs-muted); }
 .brs-footnote button { font-size: 10px; }
 .brs-footnote button:hover { color: #8273ed; }
-.brs-browser { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--brs-line); }
-.brs-browser-heading { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 10px; }
+.brs-browser { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--brs-line); }
+.brs-browser-heading { display: flex; align-items: center; gap: 8px; font-weight: 500; margin-bottom: 10px; }
 .brs-count { margin-left: auto; font-size: 10px; color: var(--brs-muted); }
-.brs-search { width: 100%; background: color-mix(in srgb, var(--brs-text) 4%, transparent); border: 1px solid var(--brs-line); border-radius: 8px; padding: 8px 10px; color: var(--brs-text); font: inherit; }
+.brs-search { width: 100%; background: color-mix(in srgb, var(--brs-text) 4%, transparent); border: 1px solid var(--brs-line); border-radius: 12px; padding: 8px 10px; color: var(--brs-text); font: inherit; }
 .brs-model-list { max-height: min(230px, 33vh); overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
-.brs-option { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 8px; border-radius: 7px; text-align: left; }
+.brs-option { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 8px; border-radius: 10px; text-align: left; }
 .brs-option:hover, .brs-option[aria-pressed=true] { background: color-mix(in srgb, #8273ed 10%, transparent); }
 .brs-option strong { display: block; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .brs-option small { display: block; font-size: 10px; color: var(--brs-muted); margin-top: 3px; }
 .brs-check { color: #8273ed; }
-.brs-footer { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--brs-muted); font-size: 9px; letter-spacing: .2px; border-top: 1px solid var(--brs-line); margin-top: 16px; padding-top: 12px; }
+.brs-footer { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--brs-muted); font-size: 9px; letter-spacing: .2px; border-top: 1px solid var(--brs-line); margin-top: 15px; padding-top: 11px; }
 .brs-dot { width: 4px; height: 4px; border-radius: 100%; background: #8b81c9; }
-.brs-error { padding: 9px; margin-top: 12px; border-radius: 7px; background: #e66c6c15; color: var(--text-critical-base, #d14b55); font-size: 11px; overflow-wrap: anywhere; }
+.brs-error { padding: 9px; margin-top: 12px; border-radius: 10px; background: #e66c6c15; color: var(--text-critical-base, #d14b55); font-size: 11px; overflow-wrap: anywhere; }
 .brs-error button { text-decoration: underline; }
 .brs-note { margin: 10px 0; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) { .brs-stars i { animation: none; } }
 
-/* 接管原生模型切换：本插件胶囊在位（aria-label 见 core.ts 的 PILL_TITLE）的会话里，
-   原生「provider/model」按钮（对话框与抽屉两种形态共用 data-action="composer-model"）
-   保持占位但不可见——胶囊由 gui.tsx 量好它的位置后绝对定位到这一格，底栏布局不跳动；
-   紧跟其后的变体芯片（原生推理档选择）一并隐藏，推理档只由滑条控制。
-   草稿/主页/子代理会话没有胶囊，:has 不命中，原生控件原样保留；
-   宿主若改版导致选择器失配，最坏结果是两个入口并存（fail-open），不会两头都消失。 */
-[data-component="session-composer-dock"]:has([data-component="session-composer-lane"] [data-composer-pill][aria-label="模型与推理等级"]) [data-slot="composer-controls"] [data-action="composer-model"] {
+/* Take over native model switching: in sessions where our own pill is present
+   (accessible name = either PILL_TITLES entry in core.ts, so it follows the host
+   interface language), the native "provider/model" button
+   keeps its box but is hidden — gui.tsx measures its seat and absolutely positions
+   our pill there, so the footer never shifts. The adjacent native variant chip is
+   hidden too, leaving the slider as the only level control. Draft/home/subagent
+   sessions have no pill, so :has does not match and native controls stay visible;
+   if the host markup changes the worst case is two visible entries (fail-open). */
+[data-component="session-composer-dock"]:has([data-component="session-composer-lane"] [data-composer-pill][aria-label="Model & Reasoning Level"], [data-component="session-composer-lane"] [data-composer-pill][aria-label="模型与推理等级"]) [data-slot="composer-controls"] [data-action="composer-model"] {
   visibility: hidden;
 }
-[data-component="session-composer-dock"]:has([data-component="session-composer-lane"] [data-composer-pill][aria-label="模型与推理等级"]) [data-slot="composer-controls"] > div > [data-action="composer-model"] + * {
+[data-component="session-composer-dock"]:has([data-component="session-composer-lane"] [data-composer-pill][aria-label="Model & Reasoning Level"], [data-component="session-composer-lane"] [data-composer-pill][aria-label="模型与推理等级"]) [data-slot="composer-controls"] > div > [data-action="composer-model"] + * {
   display: none;
 }
