@@ -1,0 +1,34 @@
+{
+  "name": "better-reasoning-slider",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Codex-inspired reasoning slider, rebuilt for OpenCode V2 Desktop",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "install:desktop": "npm run build && node scripts/install.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "test:ui": "node --experimental-strip-types --test test-ui/*.test.ts",
+    "preview": "vite --config preview/vite.config.ts --open /preview/"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.2.7",
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.56.0",
+    "solid-js": "^1.9.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "^2.11.0"
+  }
+}
