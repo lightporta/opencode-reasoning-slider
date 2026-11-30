@@ -1,8 +1,8 @@
 import { Command, ComposerPill, Plugin, Style, createKeyed } from "@opencode/plugin/gui"
 import { createSignal, onCleanup } from "solid-js"
-import { levelLabel, modelKey, pillTitle } from "./core"
+import { levelLabel, pillTitle, sameModel } from "./core"
 import { catalog, translate } from "./i18n"
-import { DOCK_SELECTOR, LANE_SELECTOR, NATIVE_MODEL_SELECTOR, PILL_SELECTOR, seatBox } from "./dock"
+import { mountPillDocking } from "./dock"
 import { ReasoningPanel } from "./panel"
 import type { PanelAdapter } from "./panel"
 import css from "./panel.css?inline"
@@ -49,44 +49,14 @@ export default Plugin.define({
         const chosen = input.screen.composer.model()
         if (!chosen) return undefined
         const list = input.session.server.data.location.model.list(input.session.location) ?? []
-        const model = list.find((item) => modelKey(item) === modelKey(chosen))
+        const model = list.find((item) => sameModel(item, chosen))
         return { label: `${model?.name ?? chosen.modelID} · ${levelLabel(chosen.variant, locale())}`, title: pillTitle(locale()) }
       },
       menu: () => <ReasoningPanel adapter={adapter}/>,
     })
-    // The host renders plugin pills in the lane above the composer and offers no slot inside
-    // it, so we dock our pill onto the native model chip's seat: measure, then place it there
-    // (absolute, inside the lane). The native chip keeps its box (visibility, see panel.css),
-    // so the footer layout never shifts. Re-running each frame keeps the seat correct through
-    // window/panel resizes, model changes and the host re-rendering the pill.
-    const placePills = () => {
-      for (const pill of document.querySelectorAll<HTMLElement>(PILL_SELECTOR)) {
-        const dock = pill.closest<HTMLElement>(DOCK_SELECTOR)
-        const lane = pill.closest<HTMLElement>(LANE_SELECTOR)
-        if (!dock || !lane) continue
-        const pillRect = pill.getBoundingClientRect()
-        if (pillRect.height <= 0) continue
-        const chip = dock.querySelector<HTMLElement>(NATIVE_MODEL_SELECTOR)?.getBoundingClientRect()
-        if (!chip || chip.width <= 0 || chip.height <= 0) continue
-        const seat = seatBox(chip, pillRect.height)
-        const laneRect = lane.getBoundingClientRect()
-        if (!Number.isFinite(seat.left) || !Number.isFinite(seat.top)) continue
-        const left = `${Math.round(seat.left - laneRect.left)}px`
-        const top = `${Math.round(seat.top - laneRect.top)}px`
-        if (pill.style.position === "absolute" && pill.style.left === left && pill.style.top === top) continue
-        pill.style.position = "absolute"
-        pill.style.left = left
-        pill.style.top = top
-        pill.style.zIndex = "2"
-      }
-    }
-    if (typeof document !== "undefined" && typeof requestAnimationFrame === "function") {
-      let frame = requestAnimationFrame(function tick() {
-        frame = requestAnimationFrame(tick)
-        try { placePills() } catch { /* a frame must never throw */ }
-      })
-      onCleanup(() => cancelAnimationFrame(frame))
-    }
+    // Dock our pill over the hidden native model chip's seat via ResizeObserver/MutationObserver.
+    onCleanup(mountPillDocking())
+
     ctx.add(Command, () => ({
       id: "reasoning", title: translate(locale(), "brs.command.title"), group: translate(locale(), "brs.command.group"), section: "model" as const,
       slash: { name: "reasoning" }, enabled: !!ctx.screen.current()?.composer.model(),

@@ -87,6 +87,8 @@ test("production panel: drag, keyboard, model search, defaults, stale writes, er
     assert.match(await page.getByRole("alert").innerText(), /Failed to switch/)
     assert.equal((await state()).variant, "high")
     await page.getByRole("button", { name: "Reject writes: On" }).click()
+    await page.getByRole("button", { name: "Retry", exact: true }).click()
+    assert.equal(await page.getByRole("alert").count(), 0)
     await slider.press("End")
     assert.equal(await page.getByRole("alert").count(), 0)
 

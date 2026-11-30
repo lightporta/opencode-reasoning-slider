@@ -20,7 +20,7 @@ The plugin ships **both English and Chinese copy** and follows the host's interf
 ## OpenCode integration
 
 - Uses the native `ComposerPill.menu` extension; the host owns anchoring, focus and dismissal.
-- **Takes over native model switching**: in sessions where the pill is present, the stylesheet makes the native "provider/model" button (`data-action="composer-model"`, both dialog and drawer forms) keep its box but stay invisible, and hides the following variant chip (the native reasoning level). `gui.tsx` measures that seat every frame and absolutely positions the pill over it — the footer layout never shifts. The takeover is anchored by `:has()` on this plugin's own pill (see `PILL_TITLE` in `core.ts`); draft/home/subagent sessions without a pill are unaffected. If a host update breaks the selector, the worst case is fail-open: the pill falls back above the composer and native controls reappear.
+- **Takes over native model switching**: in sessions where the pill is present, the stylesheet makes the native "provider/model" button (`data-action="composer-model"`, both dialog and drawer forms) keep its box but stay invisible, and hides the following variant chip (the native reasoning level). `dock.ts` observes that seat via `ResizeObserver` and `MutationObserver` and absolutely positions the pill over it — the footer layout never shifts and idle frames do zero work. The takeover is anchored by `:has()` on this plugin's own pill (see `PILL_TITLE` in `core.ts`); draft/home/subagent sessions without a pill are unaffected. If a host update breaks the selector, the worst case is fail-open: the pill falls back above the composer and native controls reappear.
 - Levels come from the current session server's `data.location.model`, shown in host order — no fixed four-level assumption.
 - Switching uses `composer.setModel()` / `setVariant()`; the native menu stays in sync and settings are managed by the host.
 - Changing session, model or level through the native menu during a drag cancels the pending delayed write.
@@ -29,7 +29,7 @@ The plugin ships **both English and Chinese copy** and follows the host's interf
 - **Desktop GUI only — no server/TUI entry point, no `cli.json` changes.**
 - No runtime npm dependencies, no credential access, no prompt rewriting, no model requests.
 
-The current GUI API offers no slot for replacing the native model selector (OpenCode has no `conversation.input.model` single slot like DSH). The takeover therefore has two steps: the stylesheet keeps the native chip's box invisible and hides the adjacent variant chip; at runtime its position is measured each frame and our pill is absolutely positioned into that seat. If the selector breaks, the pill falls back above the composer and the native chip shows again (fail-open). Keyboard commands and the command palette still offer the native model picker as a fallback. Home, drafts without a session and subagent sessions have no usable Composer API, so no pill is shown and native buttons stay as they are. Levels affect subsequent requests only, never a generation already running.
+The current GUI API offers no slot for replacing the native model selector (OpenCode has no `conversation.input.model` single slot like DSH). The takeover therefore has two steps: the stylesheet keeps the native chip's box invisible and hides the adjacent variant chip; at runtime `ResizeObserver` and a dock-scoped `MutationObserver` track its seat and position our pill into place on demand. If the selector breaks, the pill falls back above the composer and the native chip shows again (fail-open). Keyboard commands and the command palette still offer the native model picker as a fallback. Home, drafts without a session and subagent sessions have no usable Composer API, so no pill is shown and native buttons stay as they are. Levels affect subsequent requests only, never a generation already running.
 
 Custom variants may encode speed or other modes: the plugin preserves the original IDs and host order rather than interpreting them as reasoning-token budgets.
 
@@ -39,7 +39,7 @@ Custom variants may encode speed or other modes: the plugin preserves the origin
 - Desktop runtime package: `~/.local/share/opencode/custom-plugins/better-reasoning-slider/`
 - Registration: the `plugins` array in `~/.config/opencode/opencode.json`.
 
-The installed package contains only the manifest and the prebuilt GUI bundle, kept separate from the development tree so dev dependencies, preview and test churn cannot trigger host reloads. The global config is backed up before installation, with names starting `opencode.json.bak-before-reasoning-slider-`; everything else is left untouched.
+The installed package contains only the manifest and the prebuilt GUI bundle, kept separate from the development tree so dev dependencies, preview and test churn cannot trigger host reloads. `scripts/install.mjs` writes only into `~/.local/share/opencode/custom-plugins/better-reasoning-slider/` and leaves `~/.config/opencode/opencode.json` untouched.
 
 ## Development and updates
 

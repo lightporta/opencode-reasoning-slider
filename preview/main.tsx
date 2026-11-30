@@ -1,8 +1,8 @@
 import { render } from "solid-js/web"
 import { createMemo, createSignal } from "solid-js"
 import { ReasoningPanel } from "../src/panel"
-import { isChineseLocale, variantIDs } from "../src/core"
-import { translate } from "../src/i18n"
+import { isChineseLocale, sameModel, variantIDs } from "../src/core"
+import { translatePreview } from "./i18n"
 import type { CatalogModel, Selection } from "../src/core"
 import "../src/panel.css"
 import "./preview.css"
@@ -24,7 +24,7 @@ function Preview() {
   const [writes, setWrites] = createSignal(0)
   const [error, setError] = createSignal<string>()
   const [reject, setReject] = createSignal(false)
-  const t = (name: string, params?: Record<string, string | number | boolean>) => translate(locale(), name, params)
+  const t = (name: string, params?: Record<string, string | number | boolean>) => translatePreview(locale(), name, params)
   const models = createMemo(() => baseModels.map(({ nameKey, ...model }) => ({ ...model, name: t(nameKey) })))
   return <main class="preview" classList={{ light: !dark() }}>
     <div class="preview-shell"><div class="preview-top">
@@ -39,7 +39,7 @@ function Preview() {
         key, selection, models, loading: () => false, error, locale, retry: () => setError(undefined),
         setModel(model) { if (reject()) return false; select(model); setWrites(writes() + 1); return true },
         setVariant(variant) {
-          if (reject() || (variant !== undefined && !variantIDs(models().find((m) => m.modelID === selection().modelID)).includes(variant))) return false
+          if (reject() || (variant !== undefined && !variantIDs(models().find((m) => sameModel(m, selection()))).includes(variant))) return false
           select({ ...selection(), variant }); setWrites(writes() + 1); return true
         },
       }}/></div>

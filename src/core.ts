@@ -51,11 +51,34 @@ export function modelKey(model?: Selection): string {
   return model ? JSON.stringify([model.providerID, model.modelID]) : ""
 }
 
+export function sameModel(a?: Selection, b?: Selection): boolean {
+  return !!a && !!b && a.providerID === b.providerID && a.modelID === b.modelID
+}
+
+export function sameStrings(a: readonly string[], b: readonly string[]): boolean {
+  return a === b || (a.length === b.length && a.every((item, index) => item === b[index]))
+}
+
+const isChatModel = (model: CatalogModel): boolean =>
+  model.enabled !== false && (!model.type || model.type === "chat")
+
+export function providerCounts(models: readonly CatalogModel[]): { id: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const model of models) {
+    if (!isChatModel(model)) continue
+    counts.set(model.providerID, (counts.get(model.providerID) ?? 0) + 1)
+  }
+  return [...counts].map(([id, count]) => ({ id, count }))
+}
+
 export function filterModels(models: readonly CatalogModel[], query: string, provider?: string) {
-  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
-  return models.filter((model) => model.enabled !== false && (!model.type || model.type === "chat") &&
-    (!provider || model.providerID === provider) && words.every((word) =>
-      `${model.providerID} ${model.modelID} ${model.name ?? ""}`.toLocaleLowerCase().includes(word)))
+  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  return models.filter((model) => {
+    if (!isChatModel(model) || (provider && model.providerID !== provider)) return false
+    if (words.length === 0) return true
+    const haystack = `${model.providerID} ${model.modelID} ${model.name ?? ""}`.toLowerCase()
+    return words.every((word) => haystack.includes(word))
+  })
 }
 
 export function middleVariant(model: CatalogModel): string | undefined {
@@ -70,9 +93,11 @@ export function indexAt(position: number, count: number): number {
 
 export function levelColor(position: number): string {
   const t = Math.max(0, Math.min(1, Number.isFinite(position) ? position : 0))
+  const r = Math.round(77 + t * 87)
+  const g = Math.round(147 - t * 59)
+  const b = Math.round(248 - t * 10)
   // Hex works in both browser CSS and OpenTUI (which does not accept CSS hsl()).
-  return "#" + [77 + t * 87, 147 - t * 59, 248 - t * 10]
-    .map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")
+  return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)
 }
 
 /** Debounce writes, and never write a stale drag into another session/model/variant. */

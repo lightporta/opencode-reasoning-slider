@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { deferredVariant, filterModels, indexAt, levelColor, levelLabel, middleVariant, modelKey, variantIDs } from "../src/core.ts"
+import { deferredVariant, filterModels, indexAt, levelColor, levelLabel, middleVariant, modelKey, providerCounts, sameModel, sameStrings, variantIDs } from "../src/core.ts"
 
 test("uses real variants, preserves provider order and removes disabled/duplicates", () => {
   assert.deepEqual(variantIDs({ providerID: "a", modelID: "b", variants: ["high", { id: "low" }, "high", { id: "max", disabled: true }, ""] }), ["high", "low"])
@@ -35,29 +35,45 @@ test("level labels follow the interface locale, including region subtags", async
   assert.equal(pillTitle("zh-CN"), "模型与推理等级")
   assert.equal(pillTitle("en-US"), "Model & Reasoning Level")
 })
-test("both languages cover every key and follow the interface locale", async () => {
+test("both languages cover every key, follow the interface locale, and exclude preview copy", async () => {
   const { en, zh, catalog, translate } = await import("../src/i18n.ts")
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())
+  assert.equal(Object.keys(en).some((key) => key.startsWith("brs.preview.")), false)
   assert.ok(catalog.en && catalog.zh && catalog["zh-CN"] && catalog["zh-TW"])
   assert.equal(translate("en-US", "brs.heading"), "Reasoning Control")
   assert.equal(translate("zh-CN", "brs.heading"), "推理控制")
   assert.equal(translate("en", "brs.models.count", { count: 3 }), "3 models")
   assert.equal(translate("zh-TW", "brs.models.count", { count: 3 }), "3 个模型")
   assert.equal(translate("en", "missing.key"), "missing.key")
+
+  const { previewEn, previewZh, translatePreview } = await import("../preview/i18n.ts")
+  assert.deepEqual(Object.keys(previewEn).sort(), Object.keys(previewZh).sort())
+  assert.equal(translatePreview("zh-CN", "brs.preview.harness"), "插件验证环境")
+  assert.equal(translatePreview("en", "brs.heading"), "Reasoning Control")
 })
 test("model identity cannot collide on separators", () => {
   assert.notEqual(modelKey({ providerID: "a/b", modelID: "c" }), modelKey({ providerID: "a", modelID: "b/c" }))
+  assert.equal(sameModel({ providerID: "a/b", modelID: "c" }, { providerID: "a", modelID: "b/c" }), false)
+  assert.equal(sameModel({ providerID: "a", modelID: "b" }, { providerID: "a", modelID: "b", variant: "high" }), true)
+  assert.equal(sameModel(undefined, { providerID: "a", modelID: "b" }), false)
+  assert.equal(sameStrings(["low", "high"], ["low", "high"]), true)
+  assert.equal(sameStrings(["low", "high"], ["low", "max"]), false)
 })
 test("search filters disabled/non-chat models and matches provider, ID and name", () => {
   const models = [
     { providerID: "openai", modelID: "gpt", name: "GPT Reasoner" },
+    { providerID: "openai", modelID: "gpt-mini", name: "GPT Mini" },
     { providerID: "other", modelID: "gpt", enabled: false },
     { providerID: "openai", modelID: "embedding", type: "embedding" },
     { providerID: "custom", modelID: "special" },
   ]
   assert.deepEqual(filterModels(models, "OPENAI reason"), [models[0]])
-  assert.deepEqual(filterModels(models, "", "custom"), [models[3]])
+  assert.deepEqual(filterModels(models, "", "custom"), [models[4]])
   assert.deepEqual(filterModels(models, "not found"), [])
+  assert.deepEqual(providerCounts(models), [
+    { id: "openai", count: 2 },
+    { id: "custom", count: 1 },
+  ])
 })
 
 function harness() {
@@ -130,8 +146,43 @@ test("takeover stylesheet matches the pill's accessible name", async () => {
   for (const title of PILL_TITLES) assert.ok(PILL_SELECTOR.includes(`[aria-label="${title}"]`))
 })
 test("dock math replaces the native chip's seat and centres the pill there", async () => {
-  const { seatBox } = await import("../src/dock.ts")
+  const { placePills, seatBox } = await import("../src/dock.ts")
   // The seat keeps the chip's own box: no layout jump when it is swapped in place.
   assert.deepEqual(seatBox({ left: 100, top: 200, width: 80, height: 28 }, 28), { left: 100, top: 200 })
   assert.deepEqual(seatBox({ left: 100, top: 200, width: 80, height: 44 }, 28), { left: 100, top: 208 })
+
+  const log: string[] = []
+  const makePill = (offsetX: number) => {
+    const style = new Proxy<Record<string, string>>({}, {
+      set(target, prop: string, value: string) {
+        log.push(`write:${prop}=${value}`)
+        target[prop] = value
+        return true
+      },
+    })
+    const lane = { getBoundingClientRect: () => { log.push("read:lane"); return { left: 20, top: 180, width: 400, height: 30 } } }
+    const dock = {
+      querySelector: () => ({ getBoundingClientRect: () => { log.push("read:chip"); return { left: 100 + offsetX, top: 200, width: 80, height: 44 } } }),
+    }
+    return {
+      style,
+      closest: (sel: string) => sel.includes("dock") ? dock : lane,
+      getBoundingClientRect: () => { log.push("read:pill"); return { left: 20, top: 180, width: 120, height: 28 } },
+    }
+  }
+  const pills = [makePill(0), makePill(50)]
+  const root = { querySelectorAll: () => pills } as unknown as ParentNode
+  placePills(root)
+  // All reads precede all writes across multiple docks (no interleaved layout thrashing).
+  const firstWrite = log.findIndex((entry) => entry.startsWith("write:"))
+  const lastRead = log.findLastIndex((entry) => entry.startsWith("read:"))
+  assert.ok(firstWrite > lastRead)
+  assert.equal(pills[0].style.left, "80px")
+  assert.equal(pills[0].style.top, "28px")
+  assert.equal(pills[1].style.left, "130px")
+
+  // Re-running with unchanged geometry performs zero style writes.
+  log.length = 0
+  placePills(root)
+  assert.equal(log.some((entry) => entry.startsWith("write:")), false)
 })
